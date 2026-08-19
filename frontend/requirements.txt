@@ -1,0 +1,4 @@
+streamlit==1.56.0
+pydantic-settings==2.14.0
+protobuf>=4.25
+altair

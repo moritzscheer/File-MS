@@ -1,0 +1,94 @@
+services:
+  mongodb:
+    container_name: mongodb
+    image: mongodb/mongodb-atlas-local:latest
+    environment:
+      - MONGODB_INITDB_ROOT_USERNAME=root
+      - MONGODB_INITDB_ROOT_PASSWORD=example
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongod_data:/data/db:z
+      - mongod_config:/data/configdb:z
+    networks:
+      - search-community
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    healthcheck:
+      test: >
+        mongosh --quiet -u root -p example --authenticationDatabase admin --eval
+        "db.runCommand('hello').isWritablePrimary || quit(1)"
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+
+  backend:
+    container_name: backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "${BACKEND_PORT}:${BACKEND_PORT_INTERNAL}"
+    volumes:
+      - ./backend:/app/backend:z
+      - ./common:/app/common:z
+      - ./frontend:/app/frontend:z
+    working_dir: /app/backend
+    environment:
+      - PORT=${BACKEND_PORT_INTERNAL}
+      - LLM_CHAT_MODEL=${LLM_CHAT_MODEL}
+      - LLM_CHAT_MAX_TOKENS=${LLM_CHAT_MAX_TOKENS}
+      - LLM_EMBEDDING_MODEL=${LLM_EMBEDDING_MODEL}
+      - LLM_EMBEDDING_MAX_TOKENS=${LLM_EMBEDDING_MAX_TOKENS}
+      - PYTHONPATH=/app
+    env_file: .env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - search-community
+
+  frontend:
+    container_name: frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${FRONTEND_PORT}:${FRONTEND_PORT_INTERNAL}"
+    env_file: .env
+    environment:
+      - STREAMLIT_SERVER_PORT=${FRONTEND_PORT_INTERNAL}
+      - STREAMLIT_SERVER_ADDRESS=0.0.0.0
+      - PORT=${FRONTEND_PORT_INTERNAL}
+    depends_on:
+      - backend
+    networks:
+      - search-community
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:z  # Wichtig: .template-Endung!
+    environment:
+      - BACKEND_PORT_INTERNAL=${BACKEND_PORT_INTERNAL}  # Variablen hier definieren
+      - FRONTEND_PORT_INTERNAL=${FRONTEND_PORT_INTERNAL}
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - search-community
+
+
+volumes:
+  mongod_data:
+  mongod_config:
+
+networks:
+  search-community:
+    name: search-community

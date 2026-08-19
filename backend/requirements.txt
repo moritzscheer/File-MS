@@ -1,0 +1,37 @@
+
+# Core FastAPI & Network
+fastapi==0.136.1
+uvicorn==0.46.0
+python-multipart==0.0.27
+httpx
+
+# Datenbank & Konfiguration
+motor
+pydantic-settings==2.14.0
+
+# Office & Medien-Parsing
+pymupdf==1.27.2.3
+python-docx==1.2.0
+openpyxl==3.1.5
+Pillow==12.2.0
+exifread==3.5.1
+mutagen==1.47.0
+PyPDF2==3.0.1
+ffmpeg-python==0.2.0
+pdfplumber
+
+# Archive (ZIP/RAR)
+pyunpack==0.3
+patool==4.0.4
+
+# OCR & Vision
+pytesseract
+opencv-python-headless
+
+# AI & Embeddings
+langchain-text-splitters
+langchain-openai
+langchain-cohere
+tiktoken
+aiolimiter
+pyenchant
